@@ -1,5 +1,6 @@
 [deps]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+UnixMmap = "674b2976-56af-439b-a2b1-837be4a3d087"
 
 [compat]
 Test = "<0.0.1, 1"
