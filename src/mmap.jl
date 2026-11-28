@@ -1,10 +1,18 @@
 import Base: INVALID_OS_HANDLE
-import Mmap
+import Mmap: Mmap, grow!
 
 const PAGESIZE = Mmap.PAGESIZE
 
-# Helpers to infer default parameters given a file handle/fd
-import Mmap: Anonymous, gethandle, grow!
+# sentinel for anonymous IO
+struct Anonymous <: IO end
+Base.isopen(::Anonymous) = true
+Base.isreadable(::Anonymous) = true
+Base.iswritable(::Anonymous) = false
+
+Mmap.grow!(::Anonymous, ::Integer, ::Integer) = nothing
+
+filefd(::Anonymous) = INVALID_OS_HANDLE
+filefd(io::IO) = RawFD(fd(io))
 
 fileposition(::Anonymous) = Int64(0)
 fileposition(io::IO) = Int64(position(io))
@@ -30,7 +38,7 @@ function filemode(fd::RawFD)
     return fmode == O_RDWR ? PROT_READ|PROT_WRITE :
            fmode == O_WRONLY ? PROT_WRITE : PROT_READ
 end
-filemode(io::IO) = filemode(gethandle(io))
+filemode(io::IO) = filemode(filefd(io))
 filemode(::Anonymous) = PROT_READ | PROT_WRITE
 
 fileflags(::Anonymous) = MAP_SHARED | MAP_ANONYMOUS
@@ -110,7 +118,7 @@ function mmap(io::IO, ::Type{<:Array{T}}, dims::NTuple{N,Integer};
 
     grow && iswritable(io) && grow!(io, offset, len)
 
-    return _mmap(Array{T}, dims, prot, flags, gethandle(io), offset)
+    return _mmap(Array{T}, dims, prot, flags, filefd(io), offset)
 end
 function mmap(io::IO, ::Type{<:Array{T}}, len::Integer;
               offset::Union{Integer,Nothing} = nothing,
