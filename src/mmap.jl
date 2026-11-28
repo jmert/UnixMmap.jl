@@ -1,15 +1,24 @@
 import Base: INVALID_OS_HANDLE
-import Mmap: Mmap, grow!
 
-const PAGESIZE = Mmap.PAGESIZE
+if isdefined(Sys, :PAGESIZE)
+    const PAGESIZE = Sys.PAGESIZE
+else
+    @static if VERSION >= v"1.8"
+        global PAGESIZE::Clong
+    else
+        global PAGESIZE
+    end
+
+    function __init__()
+        global PAGESIZE = ccall(:jl_getpagesize, Clong, ())
+    end
+end
 
 # sentinel for anonymous IO
 struct Anonymous <: IO end
 Base.isopen(::Anonymous) = true
 Base.isreadable(::Anonymous) = true
 Base.iswritable(::Anonymous) = false
-
-Mmap.grow!(::Anonymous, ::Integer, ::Integer) = nothing
 
 filefd(::Anonymous) = INVALID_OS_HANDLE
 filefd(io::IO) = RawFD(fd(io))
@@ -43,6 +52,20 @@ filemode(::Anonymous) = PROT_READ | PROT_WRITE
 
 fileflags(::Anonymous) = MAP_SHARED | MAP_ANONYMOUS
 fileflags(::IO) = MAP_SHARED
+
+grow!(::Anonymous, ::Integer, ::Integer) = nothing
+function grow!(io::IO, offset::Integer, len::Integer)
+    pos = position(io)
+    filelen = filesize(io)
+    # Don't attempt to grow non-regular file, will fail
+    filelen == 0 && !isfile(io) && return
+    if filelen < offset + len
+        status = ccall(:jl_ftruncate, Cint, (Cint, Int64), filefd(io), offset + len)
+        Base.systemerror(:ftruncate, status != 0)
+    end
+    seek(io, pos)
+    return nothing
+end
 
 ###
 
