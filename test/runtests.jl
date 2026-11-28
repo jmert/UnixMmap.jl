@@ -318,7 +318,11 @@ end
     @testset "primitive types with non-power-of-two sizes" begin
         # Use >12 bytes so that padding goes to 16 bytes on both 32bit and 64bit arch
         primitive type IrregularBitsType 13 * 8 end
-        @test sizeof(IrregularBitsType) == 13
+        if isdefined(Base, :bitsizeof)
+            @test bitsizeof(IrregularBitsType) ÷ 8 == 13
+        else
+            @test sizeof(IrregularBitsType) == 13
+        end
         @test Base.aligned_sizeof(IrregularBitsType) == 16
 
         data = IrregularBitsType[
