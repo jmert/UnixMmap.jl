@@ -1,3 +1,6 @@
+using Revise
+Revise.revise()  # for LiveServer support for package changes
+
 using Documenter, UnixMmap
 include(joinpath(@__DIR__, "sys_override.jl"))
 
