@@ -26,12 +26,14 @@ jobs:
       matrix:
         version:
           - 'min'     # earliest supported
-          - '1.13'    # latest supported release
+          - '1'       # latest release
+          - 'nightly'
         os:
           - ubuntu-latest
         arch: [ 'x86', 'x64' ]
         include:
-          - { os: macOS-latest, arch: arm64, version: '1.13' }
+          - { os: macOS-latest, arch: arm64, version: '1' }
+          - { os: macOS-latest, arch: arm64, version: 'nightly' }
     steps:
       - uses: actions/checkout@v7
       - uses: julia-actions/setup-julia@v3
